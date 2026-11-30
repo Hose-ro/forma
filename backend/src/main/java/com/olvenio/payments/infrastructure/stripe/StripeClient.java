@@ -34,6 +34,10 @@ public class StripeClient {
     public JsonNode createSession(Map<String, String> form, String idempotencyKey) {
         return require(send("POST", "/v1/checkout/sessions", form, idempotencyKey));
     }
+    /** Idempotent like {@link #createSession}: the same key replays the same Customer. */
+    public JsonNode createCustomer(Map<String, String> form, String idempotencyKey) {
+        return require(send("POST", "/v1/customers", form, idempotencyKey));
+    }
     public JsonNode session(String id) {
         return require(send("GET", "/v1/checkout/sessions/" + id(id, "cs_") + "?expand[]=payment_intent", null, null));
     }

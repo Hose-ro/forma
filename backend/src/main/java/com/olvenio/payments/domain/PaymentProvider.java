@@ -1,8 +1,12 @@
 package com.olvenio.payments.domain;
 
-/** Payment processors a checkout can be opened with. Names are persisted in payments.provider. */
+/**
+ * Payment methods a checkout can be opened with, each backed by one processor. Names are persisted in
+ * payments.provider. Declaration order is the order buyers see, cheapest for the store first: SPEI, card,
+ * Mercado Pago, then PayPal.
+ */
 public enum PaymentProvider {
-    MERCADO_PAGO, STRIPE, PAYPAL, CONEKTA;
+    STRIPE_SPEI, CONEKTA, STRIPE, MERCADO_PAGO, PAYPAL;
 
     public static PaymentProvider parse(String value) {
         try { return valueOf(value); }

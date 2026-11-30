@@ -70,7 +70,7 @@ function live(rules: ShippingRules | null): Record<string, Policy> {
           'Podemos actualizar precios y catálogo en cualquier momento; los cambios no afectan a los pedidos ya pagados.',
         ] },
         { heading: 'Pedidos y pago', body: [
-          'El pago se realiza en la plataforma del procesador que elijas entre los métodos disponibles: Mercado Pago, Stripe (tarjeta u OXXO), PayPal o Conekta (transferencia SPEI). No almacenamos datos de tarjetas ni de cuentas.',
+          'El pago se realiza en la plataforma del procesador que elijas entre los métodos disponibles: Mercado Pago, Stripe (tarjeta, OXXO o transferencia SPEI), PayPal o Conekta (transferencia SPEI). No almacenamos datos de tarjetas ni de cuentas.',
           'Tu pedido queda confirmado cuando el procesador confirma el pago; recibirás un correo de confirmación. Los pagos en efectivo o por transferencia se confirman cuando el procesador recibe el depósito, que debe hacerse antes de que venza la referencia. Un pedido sin pago puede cancelarse y sus piezas volver al inventario.',
           'Puedes cambiar de método antes de pagar; el intento anterior se cancela. Si un pago en efectivo o por transferencia sigue pendiente, debes esperar a que venza antes de elegir otro método.',
           'Podemos cancelar y reembolsar íntegramente un pedido ante un error evidente de precio o de inventario, o por sospecha fundada de fraude.',

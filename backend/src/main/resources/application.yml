@@ -113,6 +113,10 @@ app:
       secret-key: ${STRIPE_SECRET_KEY:}
       webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
       environment: ${STRIPE_ENVIRONMENT:test}
+    # Optional SPEI bank transfers through the same Stripe account and webhook. Enable Bank transfers in the
+    # Stripe Dashboard first; the webhook must also send payment_intent.partially_funded.
+    stripe-spei:
+      enabled: ${STRIPE_SPEI_ENABLED:false}
     # Optional. Enabled when client id and secret are set; test = sandbox app, production = live app.
     paypal:
       client-id: ${PAYPAL_CLIENT_ID:}

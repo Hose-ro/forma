@@ -38,7 +38,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         "app.payments.webhook-secret=test-secret","app.payments.environment=test","app.payments.collector-id=123",
         "app.payments.frontend-url=https://front.example","app.payments.backend-url=https://api.example",
         "app.payments.reconciliation-delay=3600000","app.payments.stripe.secret-key=sk_test_0123456789abcdef",
-        "app.payments.stripe.webhook-secret=whsec_0123456789abcdef","app.payments.stripe.environment=test",
+        "app.payments.stripe.webhook-secret=whsec_0123456789abcdef","app.payments.stripe.environment=test","app.payments.stripe-spei.enabled=true",
         "app.payments.paypal.client-id=client","app.payments.paypal.client-secret=secret","app.payments.paypal.webhook-id=WH12345ABC",
         "app.payments.paypal.environment=test"})
 @EnabledIfEnvironmentVariable(named="OLVENIO_PAYMENTS_DB", matches="true")
@@ -73,6 +73,12 @@ class MultiProviderCheckoutIntegrationTest {
             n.put("client_reference_id",form.get("client_reference_id"));n.put("livemode",false);n.put("currency","mxn");
             n.put("amount_total",Long.parseLong(form.get("line_items[0][price_data][unit_amount]")));
             return n;
+        });
+        when(stripe.createCustomer(any(),anyString())).thenAnswer(i->{
+            Map<String,String> form=i.getArgument(0);
+            var c=json.createObjectNode();c.put("id","cus_"+form.get("metadata[order_id]").replace("-",""));c.put("livemode",false);
+            c.putObject("metadata").put("order_id",form.get("metadata[order_id]"));
+            return c;
         });
         when(stripe.session(anyString())).thenAnswer(i->session(i.getArgument(0)));
         when(stripe.expireSession(anyString())).thenAnswer(i->{
@@ -149,6 +155,26 @@ class MultiProviderCheckoutIntegrationTest {
         verify(stripe).expireSession(card.providerPreferenceId());
         assertThatThrownBy(()->db.update("update payments set checkout_closed_at=null,close_reason=null where id=?",mp.id()))
             .hasMessageContaining("ux_payments_open_checkout");
+    }
+
+    @Test @SuppressWarnings("unchecked") void speiIsItsOwnMethodAndKeepsOneStripeCustomerPerOrder() {
+        Placed o=order();
+        Payment spei=service.checkout(o.id(),PaymentProvider.STRIPE_SPEI,key(),o.token());
+        assertThat(spei.provider()).isEqualTo("STRIPE_SPEI");
+        assertThat(spei.checkoutUrl()).startsWith("https://checkout.stripe.com/c/pay/cs_test_");
+        Payment card=service.checkout(o.id(),PaymentProvider.STRIPE,key(),o.token());
+        assertThat(card.id()).isNotEqualTo(spei.id());
+        assertThat(sessions.get(spei.providerPreferenceId())).isEqualTo("expired");
+        Payment again=service.checkout(o.id(),PaymentProvider.STRIPE_SPEI,key(),o.token());
+        assertThat(again.id()).isNotEqualTo(spei.id());
+
+        // Both SPEI attempts asked Stripe for the same order Customer, so the buyer keeps one CLABE.
+        verify(stripe,times(2)).createCustomer(any(),eq("olvenio-spei-customer-"+o.id()));
+        var forms=org.mockito.ArgumentCaptor.<Map<String,String>>captor();
+        verify(stripe,times(3)).createSession(forms.capture(),anyString());
+        assertThat(forms.getAllValues()).extracting(f->f.get("payment_method_types[0]")).containsExactly("customer_balance","card","customer_balance");
+        assertThat(forms.getAllValues().get(2)).containsEntry("customer","cus_"+o.id().toString().replace("-",""));
+        assertThat(attempts(o.id())).extracting(r->r.get("provider")).containsExactly("STRIPE_SPEI","STRIPE","STRIPE_SPEI");
     }
 
     @Test void payPalIsCapturedOnlyWhileItsCheckoutIsOpen() throws Exception {

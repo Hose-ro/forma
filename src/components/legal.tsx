@@ -309,9 +309,11 @@ export function PrivacyNotice({ googleEnabled = false }: { googleEnabled?: boole
               <p>No vendemos ni rentamos tus datos. Compartimos los datos necesarios para cumplir tu pedido o la ley y, con tu consentimiento, para medir anuncios.</p>
               <ul className="legal-list">
                 <li>
-                  <strong>El procesador del método de pago que elijas</strong>: Mercado Pago, Stripe (tarjeta y OXXO), PayPal o Conekta
-                  (transferencia SPEI), según los métodos disponibles al pagar. Les enviamos el importe y la referencia de tu pedido; a Conekta,
-                  además, tu nombre, correo y, si lo diste, tu teléfono, que necesita para emitir tu referencia de pago. Tus datos de tarjeta o
+                  <strong>El procesador del método de pago que elijas</strong>: Mercado Pago, Stripe (tarjeta, OXXO y transferencia
+                  SPEI), PayPal o Conekta (transferencia SPEI), según los métodos disponibles al pagar. Les enviamos el importe y la referencia
+                  de tu pedido. Si pagas por transferencia SPEI con Stripe, además le enviamos tu nombre y correo, que necesita para asignarte
+                  una CLABE y, si transfieres de más o fuera de tiempo, devolverte el dinero; a Conekta, tu nombre, correo y, si lo diste, tu
+                  teléfono, que necesita para emitir tu referencia de pago. Tus datos de tarjeta o
                   de cuenta se capturan directamente en su plataforma y nunca pasan por nuestros servidores. Si cambias de método antes de
                   pagar, el procesador anterior solo conserva el intento cancelado.{LIVE ? '' : ' En esta demostración operan solo en modo de prueba.'}
                 </li>

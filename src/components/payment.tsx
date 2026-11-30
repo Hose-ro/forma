@@ -8,7 +8,9 @@ import {ApiError,errorMessage} from '@/lib/api/http';
 import {checkoutSessionSchema,paymentMethodsSchema,paymentSchema,preferenceSchema} from '@/lib/api/schemas';
 
 type Provider=z.infer<typeof checkoutSessionSchema>['provider'];
-const METHODS:Record<Provider,{name:string;detail:string}>={
+// The API lists methods cheapest-for-the-store first; the first one is preselected.
+const METHODS:Record<Provider,{name:string;detail:string;badge?:string}>={
+  STRIPE_SPEI:{name:'Transferencia SPEI',badge:'Recomendado',detail:'Recibe una CLABE y paga desde la app de tu banco. Tu pedido se confirma en cuanto llega la transferencia. Procesado por Stripe.'},
   STRIPE:{name:'Tarjeta u OXXO',detail:'Tarjeta de crédito o débito, o pago en efectivo en OXXO. Procesado por Stripe.'},
   MERCADO_PAGO:{name:'Mercado Pago',detail:'Tarjeta, efectivo o saldo de tu cuenta Mercado Pago.'},
   PAYPAL:{name:'PayPal',detail:'Paga con tu cuenta PayPal.'},
@@ -22,7 +24,7 @@ function trustedCheckout(provider:Provider,href:string){
   if(url.protocol!=='https:'||url.port||url.username||url.password)return false;
   switch(provider){
     case 'MERCADO_PAGO':return url.hostname==='www.mercadopago.com.mx'&&url.pathname==='/checkout/v1/redirect'&&!url.hash;
-    case 'STRIPE':return url.hostname==='checkout.stripe.com';
+    case 'STRIPE':case 'STRIPE_SPEI':return url.hostname==='checkout.stripe.com';
     case 'PAYPAL':return (url.hostname==='www.paypal.com'||(!LIVE&&url.hostname==='www.sandbox.paypal.com'))&&!url.hash;
     case 'CONEKTA':return (url.hostname==='pay.conekta.com'||url.hostname==='pay.conekta.io')&&!url.hash;
   }
@@ -60,7 +62,7 @@ export function PaymentAction({orderId}:{orderId:string}) {
   if(methods===null)return <section className="address-block" aria-busy="true"><h3>Método de pago</h3><p className="muted">Cargando métodos de pago…</p></section>;
   return <section className="address-block"><h3>Método de pago</h3>
     {methods.length===0&&!error&&<p>Los pagos en línea no están disponibles por ahora. Intenta más tarde.</p>}
-    <div role="radiogroup" aria-label="Método de pago">{methods.map(m=><label key={m} className="checkbox-label"><input type="radio" name="paymentMethod" value={m} checked={choice===m} disabled={busy} onChange={()=>setChoice(m)}/> <span><strong>{METHODS[m].name}</strong>{LIVE?'':' (pruebas)'}<br/><small className="muted">{METHODS[m].detail}</small></span></label>)}</div>
+    <div role="radiogroup" aria-label="Método de pago">{methods.map(m=><label key={m} className="checkbox-label"><input type="radio" name="paymentMethod" value={m} checked={choice===m} disabled={busy} onChange={()=>setChoice(m)}/> <span><strong>{METHODS[m].name}</strong>{METHODS[m].badge&&<> <span className="method-badge">{METHODS[m].badge}</span></>}{LIVE?'':' (pruebas)'}<br/><small className="muted">{METHODS[m].detail}</small></span></label>)}</div>
     {methods.length>0&&<p>{LIVE?'Continuarás al sitio oficial del método elegido para completar el pago. No guardamos datos de tu tarjeta.':'Continuarás al checkout oficial en modo de pruebas.'}{methods.length>1?' Si cambias de método, el intento anterior se cierra.':''}</p>}
     {choice&&<button type="button" className="button" disabled={busy} onClick={()=>void pay()}>{busy?'Preparando pago…':`Pagar con ${METHODS[choice].name}`}</button>}
     {error&&<p role={busy?'status':'alert'} className={busy?'muted':'error'}>{error}</p>}

@@ -212,10 +212,14 @@ class StripeGatewayTest {
         var payments = mock(PaymentRepository.class);
         var verification = mock(PaymentVerificationService.class);
         var gw = mock(StripeGateway.class);
-        var service = new StripeWebhookService(config, gw, payments, verification, json);
+        var spei = mock(StripeSpeiGateway.class);
+        when(gw.provider()).thenReturn(PaymentProvider.STRIPE);
+        when(spei.provider()).thenReturn(PaymentProvider.STRIPE_SPEI);
+        var service = new StripeWebhookService(config, gw, new PaymentGateways(List.of(gw, spei)), payments, verification, json);
         byte[] forged = "{\"type\":\"checkout.session.completed\"}".getBytes(StandardCharsets.UTF_8);
         assertThatThrownBy(() -> service.receive("t=1,v1=" + "a".repeat(64), forged)).isInstanceOf(PaymentWebhookService.InvalidSignatureException.class);
-        verifyNoInteractions(gw, payments, verification);
+        verifyNoInteractions(payments, verification);
+        verify(gw, never()).referenceOf(any());
 
         ObjectNode event = json.createObjectNode();
         event.put("type", "checkout.session.async_payment_succeeded"); event.put("livemode", false);
@@ -230,5 +234,21 @@ class StripeGatewayTest {
         byte[] live = json.writeValueAsBytes(event);
         service.receive(sign("whsec_0123456789abcdef", Instant.now().getEpochSecond(), live), live);
         verify(gw, times(1)).forEachCharge(any(), any(), any());
+
+        // A SPEI payment shares the webhook but is read by its own gateway.
+        var transfer = new Payment(payment.id(), payment.orderId(), "STRIPE_SPEI", null, "cs_test_abc", PaymentStatus.PENDING,
+                payment.amount(), "MXN", null, now, null, null);
+        when(payments.find(payment.id())).thenReturn(Optional.of(transfer));
+        event.put("livemode", false); event.put("type", "payment_intent.partially_funded");
+        byte[] funded = json.writeValueAsBytes(event);
+        service.receive(sign("whsec_0123456789abcdef", Instant.now().getEpochSecond(), funded), funded);
+        verify(spei).forEachCharge(eq(transfer), isNull(), any());
+        verify(gw, times(1)).forEachCharge(any(), any(), any());
+
+        // Payments of other processors are never touched by Stripe events.
+        when(payments.find(payment.id())).thenReturn(Optional.of(new Payment(payment.id(), payment.orderId(), "CONEKTA", null, null,
+                PaymentStatus.PENDING, payment.amount(), "MXN", null, now, null, null)));
+        service.receive(sign("whsec_0123456789abcdef", Instant.now().getEpochSecond(), funded), funded);
+        verify(spei, times(1)).forEachCharge(any(), any(), any());
     }
 }

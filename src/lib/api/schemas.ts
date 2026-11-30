@@ -112,7 +112,7 @@ export const dashboardSchema = z.object({
 export const csrfSchema = z.object({ headerName: z.string(), token: z.string() });
 
 export const preferenceSchema = z.object({paymentId:z.string(),checkoutUrl:z.url()});
-export const paymentProviderSchema = z.enum(['MERCADO_PAGO','STRIPE','PAYPAL','CONEKTA']);
+export const paymentProviderSchema = z.enum(['STRIPE_SPEI','CONEKTA','STRIPE','MERCADO_PAGO','PAYPAL']);
 export const paymentMethodsSchema = z.array(z.object({provider:paymentProviderSchema}));
 export const checkoutSessionSchema = z.object({paymentId:z.string(),provider:paymentProviderSchema,checkoutUrl:z.url()});
 export const paymentSchema = z.object({
