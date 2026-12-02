@@ -6,9 +6,12 @@ import { userSchema } from './schemas';
 
 // Server-side API access (Server Components only). BACKEND_URL is never sent to the browser.
 const BACKEND_URL = (process.env.BACKEND_URL || 'http://localhost:8080').replace(/\/$/, '');
+const PROXY_SECRET = process.env.BACKEND_PROXY_SECRET;
 
 export function serverGet<S extends z.ZodType>(path: string, schema: S, headers?: Record<string, string>) {
-  return request(`${BACKEND_URL}/api/v1${path}`, schema, { cache: 'no-store', headers });
+  // The API refuses direct calls without the shared secret (src/proxy.ts adds it on the browser path).
+  const proof: Record<string, string> = PROXY_SECRET ? { 'x-olvenio-proxy-secret': PROXY_SECRET } : {};
+  return request(`${BACKEND_URL}/api/v1${path}`, schema, { cache: 'no-store', headers: { ...headers, ...proof } });
 }
 
 /** The logged-in user according to the backend session cookie of the current request, or null. */

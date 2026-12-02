@@ -158,9 +158,38 @@ class RequestLimitsTest {
         assertThat(response.getHeader("Cache-Control")).isNull();
     }
 
-    private static ApiRequestFilter filter() {
+    @ParameterizedTest
+    @CsvSource({
+            "GET,  /api/v1/products,           ,       403",
+            "POST, /api/v1/orders,             ,       403",
+            "GET,  /api/v1/products,           wrong,  403",
+            "GET,  /api/v1/products,           secret, 200",
+            "POST, /api/v1/webhooks/stripe,    ,       200",
+            "GET,  /api/v1/categories,         ,       200",
+            "POST, /api/v1/categories,         ,       403"})
+    void withASecretOnlyWebhooksAndTheHealthCheckMaySkipTheStorefront(String method, String path, String presented,
+                                                                        int status) throws Exception {
+        var request = request(method, path, null);
+        if (presented != null) request.addHeader(ApiRequestFilter.PROXY_SECRET_HEADER, presented);
+        var response = new MockHttpServletResponse();
+        filter("secret").doFilter(request, response, (req, res) -> {});
+        assertThat(response.getStatus()).isEqualTo(status);
+    }
+
+    @Test void webhooksHaveTheirOwnWiderAllowance() throws Exception {
+        var filter = filter("secret");
+        for (int i = 0; i < 601; i++) {
+            var response = new MockHttpServletResponse();
+            filter.doFilter(request("POST", "/api/v1/webhooks/paypal", null), response, (req, res) -> {});
+            assertThat(response.getStatus()).isEqualTo(i < 600 ? 200 : 429);
+        }
+    }
+
+    private static ApiRequestFilter filter() { return filter(null); }
+
+    private static ApiRequestFilter filter(String proxySecret) {
         var limits = new RequestLimits(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), 100);
-        return new ApiRequestFilter(limits, new ObjectMapper(), null, new SessionRevocations());
+        return new ApiRequestFilter(limits, new ObjectMapper(), proxySecret, new SessionRevocations());
     }
 
     private static MockHttpServletRequest mappedRequest(String pathInfo) {

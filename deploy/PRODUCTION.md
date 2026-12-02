@@ -104,7 +104,8 @@ El backend rechaza la mezcla de entornos: en `production` solo acepta pagos real
 Estos puntos están implementados pero **no se han ejercitado contra servicios reales**; valídalos en staging:
 
 - **Límites por visitante**: define el mismo secreto (32+ caracteres) en `BACKEND_PROXY_SECRET` (Vercel) y `APP_PROXY_SECRET`
-  (API). Sin él, todos los compradores comparten la dirección del proxy y pueden bloquearse entre sí. Comprueba con dos redes
+  (API), sin salto de línea final. Sin él, todos los compradores comparten la dirección del proxy y pueden bloquearse
+  entre sí; si no coinciden, la API rechaza a la tienda con 403 (solo webhooks y el health check entran directo). Comprueba con dos redes
   distintas que cada una tiene su propio límite, y que `CLIENT_IP_HEADER` (por defecto `x-real-ip`) es una cabecera que tu
   hosting sobrescribe.
 - **Reservas**: un pedido sin pagar conserva su inventario `APP_RESERVATION_TTL` (24 h por defecto); la preferencia de

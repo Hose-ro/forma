@@ -42,7 +42,9 @@ Revisar soporte/parches de estas líneas antes de producción y antes de agregar
 - Rate limiting y sesiones viven en memoria por instancia; reiniciar borra sus contadores/sesiones.
   Con `APP_PROXY_SECRET` (= `BACKEND_PROXY_SECRET` del frontend) el límite usa la dirección del visitante que
   informa el proxy Next en `X-Olvenio-Client-Ip`; esa cabecera solo se acepta junto al secreto, así que quien
-  llegue directo al backend no puede falsificarla y queda limitado por su dirección de transporte.
+  llegue directo al backend no puede falsificarla. Con el secreto configurado, la API rechaza (403) toda llamada
+  directa sin él, salvo los webhooks de pago (`/api/v1/webhooks/*`, límite propio de 600/min) y el health check
+  de Render (`GET /api/v1/categories`): en Render todos los clientes directos comparten la dirección del proxy.
   `X-Forwarded-For` sigue sin confiarse. Sin el secreto, los clientes del proxy comparten un único límite.
   Pendiente de validar con varios clientes en el hosting real.
 - Registro mantiene respuesta 409 para correo existente; revela existencia de cuenta (limitado a 5 intentos
@@ -91,7 +93,7 @@ Vercel y Neon de cada uno).
 | `PAYPAL_CLIENT_SECRET` | PayPal Developer → la app → generar secreto nuevo y borrar el viejo | Render | Ninguno visible; redeploy |
 | `DATABASE_PASSWORD`, `DATABASE_MIGRATION_PASSWORD` | Neon → Roles → restablecer contraseña | Render (y `DATABASE_URL` si la incluye) | Las conexiones viejas fallan hasta el redeploy |
 | `APP_SESSION_SECRET` | Render → generar valor (mínimo 32 caracteres aleatorios) | Render | Cierra todas las sesiones e invalida enlaces pendientes de recuperación/verificación |
-| `APP_PROXY_SECRET` / `BACKEND_PROXY_SECRET` | `openssl rand -base64 32` | Render **y** Vercel con el mismo valor | Mientras no coincidan, el límite por visitante cae al límite compartido del proxy |
+| `APP_PROXY_SECRET` / `BACKEND_PROXY_SECRET` | `openssl rand -base64 32` | Render **y** Vercel con el mismo valor | Si no coinciden, la API rechaza a la tienda (403): cámbialos juntos y sin salto de línea final (`openssl rand -hex 32 \| tr -d '\n'`) |
 | `SPRING_MAIL_PASSWORD` | Proveedor SMTP → nueva contraseña de aplicación y revocar la vieja | Render | Los correos se reintentan desde la cola tras el redeploy |
 | Contraseña del admin | Desde la tienda: "Olvidé mi contraseña" con `APP_ADMIN_EMAIL` | — | Cierra sus sesiones. Cambiar `APP_ADMIN_PASSWORD` no sirve: solo se usa al crear el admin |
 
