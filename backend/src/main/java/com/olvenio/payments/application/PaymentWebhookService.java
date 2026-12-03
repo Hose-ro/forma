@@ -18,7 +18,7 @@ public class PaymentWebhookService {
     }
     /** Mercado Pago notification. */
     public void receive(String signature,String requestId,String dataId,String type) {
-        if (!WebhookSignature.valid(signature,requestId,dataId,config.webhookSecret())) throw new InvalidSignatureException();
+        if (!WebhookSignature.valid(signature,requestId,dataId,config.webhookSecret(),java.time.Instant.now())) throw new InvalidSignatureException();
         // The signature authenticates the resource id, not arbitrary notification body fields or event ids.
         // Fetch every delivery; deduplicate by the official resource version inside the database transaction.
         if (!"payment".equals(type)) return;

@@ -17,6 +17,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 class RequestLimitsTest {
     private static final int MAX_BODY = 128 * 1024;
+    @Test void databaseFailureStillLimitsInMemory() {
+        var db = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        when(db.update(anyString())).thenThrow(new org.springframework.dao.DataAccessResourceFailureException("down"));
+        when(db.queryForMap(anyString(), any(Object[].class))).thenThrow(new org.springframework.dao.DataAccessResourceFailureException("down"));
+        var limits = new RequestLimits(db);
+        assertThat(limits.retryAfter("ip", 1, Duration.ofMinutes(1))).isZero();
+        assertThat(limits.retryAfter("ip", 1, Duration.ofMinutes(1))).isPositive();
+    }
+
     private static final String INVOICE = "/v1/admin/orders/11111111-1111-1111-1111-111111111111/invoice";
 
     @Test void boundedCountersDoNotEvictActiveLimits() {
