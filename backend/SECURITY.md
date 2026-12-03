@@ -39,7 +39,7 @@ Revisar soporte/parches de estas líneas antes de producción y antes de agregar
   las referencias a pedidos y autores en el historial. Aplica los permisos antes de abrir el tráfico.
 - V8 invalida cotizaciones antiguas sin revisión; los pedidos históricos se conservan.
   Probar migraciones en copia de la base y realizar respaldo antes de aplicarlas.
-- Rate limiting y sesiones viven en memoria por instancia; reiniciar borra sus contadores/sesiones.
+- Rate limiting vive en Postgres (`request_limits`), compartido entre instancias; si la base falla, cae a memoria por instancia. Las sesiones siguen en memoria: reiniciar las borra.
   Con `APP_PROXY_SECRET` (= `BACKEND_PROXY_SECRET` del frontend) el límite usa la dirección del visitante que
   informa el proxy Next en `X-Olvenio-Client-Ip`; esa cabecera solo se acepta junto al secreto, así que quien
   llegue directo al backend no puede falsificarla. Con el secreto configurado, la API rechaza (403) toda llamada

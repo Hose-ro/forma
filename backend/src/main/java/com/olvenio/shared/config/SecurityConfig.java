@@ -109,7 +109,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    RequestLimits requestLimits() { return new RequestLimits(); }
+    RequestLimits requestLimits(org.springframework.beans.factory.ObjectProvider<org.springframework.jdbc.core.JdbcTemplate> db) {
+        return new RequestLimits(db.getIfAvailable());
+    }
     @Bean
     com.olvenio.shared.security.SessionRevocations sessionRevocations() { return new com.olvenio.shared.security.SessionRevocations(); }
 
