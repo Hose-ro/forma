@@ -40,6 +40,8 @@ public final class ApiRequestFilter extends OncePerRequestFilter {
 
     public static final String PROXY_SECRET_HEADER = "X-Olvenio-Proxy-Secret";
     public static final String CLIENT_IP_HEADER = "X-Olvenio-Client-Ip";
+    /** healthCheckPath in render.yaml and deploy/render.production.yaml. */
+    static final String HEALTH_CHECK_PATH = "/api/v1/categories";
 
     /**
      * Who is being limited. Requests that prove (shared secret) they crossed the storefront proxy are limited by
@@ -47,15 +49,19 @@ public final class ApiRequestFilter extends OncePerRequestFilter {
      * by the transport address. Generic forwarding headers are never trusted.
      */
     private String[] client(HttpServletRequest request) {
-        String presented = request.getHeader(PROXY_SECRET_HEADER);
-        if (proxySecret != null && presented != null && java.security.MessageDigest.isEqual(proxySecret,
-                presented.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
+        if (proxied(request)) {
             String ip = request.getHeader(CLIENT_IP_HEADER);
             if (ip != null && ip.matches("[0-9A-Fa-f:.]{3,45}")) return new String[]{"ip:" + ip, "1"};
             // Trusted proxy that could not identify the visitor: one shared, much wider allowance.
             return new String[]{"proxy", "20"};
         }
         return new String[]{"ip:" + request.getRemoteAddr(), "1"};
+    }
+
+    private boolean proxied(HttpServletRequest request) {
+        String presented = request.getHeader(PROXY_SECRET_HEADER);
+        return proxySecret != null && presented != null && java.security.MessageDigest.isEqual(proxySecret,
+                presented.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     public static String servletPath(HttpServletRequest request) {
@@ -79,6 +85,14 @@ public final class ApiRequestFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
+        boolean webhook = path.startsWith("/api/v1/webhooks/");
+        // Direct callers all share the host's proxy address, so with a secret configured only payment webhooks
+        // and the platform health check may skip the storefront; anyone else could exhaust their shared limits.
+        if (proxySecret != null && !webhook && !proxied(request)
+                && !("GET".equals(request.getMethod()) && path.equals(HEALTH_CHECK_PATH))) {
+            reject(response, HttpStatus.FORBIDDEN, "Use the storefront");
+            return;
+        }
         boolean write = !java.util.Set.of("GET", "HEAD", "OPTIONS").contains(request.getMethod());
         String bucket = "read";
         int maximum = 240;
@@ -87,7 +101,11 @@ public final class ApiRequestFilter extends OncePerRequestFilter {
         if (write) {
             bucket = "write";
             maximum = 90;
-            if (path.equals("/api/v1/auth/login")) { bucket = "login"; maximum = 15; }
+            // Signature-checked, and kept apart so other writes never delay a payment confirmation.
+            // shortcut: all providers share one direct-caller key, so a flood above 600/min on webhook paths
+            // still delays them; upgrade by keying on the client address the hosting platform guarantees.
+            if (webhook) { bucket = "webhook"; maximum = 600; }
+            else if (path.equals("/api/v1/auth/login")) { bucket = "login"; maximum = 15; }
             else if (path.equals("/api/v1/auth/register")) {
                 bucket = "register"; maximum = 5; window = Duration.ofMinutes(15);
             } else if (path.equals("/api/v1/auth/register/verify")) {
