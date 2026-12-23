@@ -186,7 +186,8 @@ export function marketingNavigation(frameOrigin: string, pathname: string) {
       else void refreshConsent();
     };
     window.addEventListener('online', sync);
-    window.setInterval(() => { if (context?.enabled || pendingRevocation()) sync(); }, 60_000);
+    // Hidden tabs stay quiet: every call wakes the database, which is billed while awake.
+    window.setInterval(() => { if ((context?.enabled && !document.hidden) || pendingRevocation()) sync(); }, 60_000);
     window.addEventListener('pageshow', sync);
     window.addEventListener('storage', event => {
       if (event.key !== SIGNAL) return;

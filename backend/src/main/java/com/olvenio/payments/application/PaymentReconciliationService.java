@@ -23,6 +23,7 @@ public class PaymentReconciliationService {
     }
     @Scheduled(fixedDelayString="${app.payments.reconciliation-delay:60000}")
     public void reconcile() {
+        if (com.olvenio.shared.config.DatabaseSleep.letItSleep()) return;
         // Payments of a provider without credentials wait until it is configured again.
         List<PaymentGateway> enabled=gateways.enabled();
         if(enabled.isEmpty()) return;

@@ -58,7 +58,7 @@ El checkout y la política de envíos muestran la cobertura y el plazo configura
 4. **Frontend**: proyecto de Vercel propio para producción con las variables del paso 1.
 5. **Administrador**: define `APP_ADMIN_EMAIL` y `APP_ADMIN_PASSWORD` (≥ 10 caracteres, única) para el primer arranque;
    después **borra `APP_ADMIN_PASSWORD`** del host. La cuenta ya queda creada.
-6. **Monitoreo**: monitor de disponibilidad (UptimeRobot, Better Stack…) sobre `https://api.olvenio.com/api/v1/categories`
+6. **Monitoreo**: monitor de disponibilidad (UptimeRobot, Better Stack…) sobre `https://api.olvenio.com/api/v1/health` (no toca la base de datos)
    y `https://olvenio.com`, con alertas a tu correo; activa las notificaciones de despliegue fallido en Render y Vercel.
 
 Para actualizar una base existente, toma un respaldo verificable antes de desplegar y ensaya la actualización en una copia.

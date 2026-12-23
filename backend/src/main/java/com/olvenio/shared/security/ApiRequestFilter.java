@@ -41,7 +41,9 @@ public final class ApiRequestFilter extends OncePerRequestFilter {
     public static final String PROXY_SECRET_HEADER = "X-Olvenio-Proxy-Secret";
     public static final String CLIENT_IP_HEADER = "X-Olvenio-Client-Ip";
     /** healthCheckPath in render.yaml and deploy/render.production.yaml. */
-    static final String HEALTH_CHECK_PATH = "/api/v1/categories";
+    static final String HEALTH_CHECK_PATH = "/api/v1/health";
+    // shortcut: the old health check path may still skip the storefront; drop once Render probes /api/v1/health.
+    private static final String OLD_HEALTH_CHECK_PATH = "/api/v1/categories";
 
     /**
      * Who is being limited. Requests that prove (shared secret) they crossed the storefront proxy are limited by
@@ -75,6 +77,8 @@ public final class ApiRequestFilter extends OncePerRequestFilter {
         String path = servletPath(request);
         boolean api = path.startsWith("/api/");
         if (api) response.setHeader("Cache-Control", "no-store");
+        // Answered without the database (no limits, no session) so the platform probe lets it sleep.
+        if (api && "GET".equals(request.getMethod()) && path.equals(HEALTH_CHECK_PATH)) return;
         var user = CurrentUser.id();
         if (user.isPresent() && sessionExpired(request, user.get())) {
             org.springframework.security.core.context.SecurityContextHolder.clearContext();
@@ -89,10 +93,11 @@ public final class ApiRequestFilter extends OncePerRequestFilter {
         // Direct callers all share the host's proxy address, so with a secret configured only payment webhooks
         // and the platform health check may skip the storefront; anyone else could exhaust their shared limits.
         if (proxySecret != null && !webhook && !proxied(request)
-                && !("GET".equals(request.getMethod()) && path.equals(HEALTH_CHECK_PATH))) {
+                && !("GET".equals(request.getMethod()) && path.equals(OLD_HEALTH_CHECK_PATH))) {
             reject(response, HttpStatus.FORBIDDEN, "Use the storefront");
             return;
         }
+        com.olvenio.shared.config.DatabaseSleep.sawRequest();
         boolean write = !java.util.Set.of("GET", "HEAD", "OPTIONS").contains(request.getMethod());
         String bucket = "read";
         int maximum = 240;

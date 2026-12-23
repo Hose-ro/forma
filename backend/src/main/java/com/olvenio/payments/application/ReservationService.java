@@ -53,6 +53,7 @@ public class ReservationService {
     /** The grace period lets the provider settle payments started just before the preference expired. */
     @Scheduled(fixedDelayString = "${app.checkout.reservation-sweep-delay:120000}", initialDelay = 45000)
     public void sweep() {
+        if (com.olvenio.shared.config.DatabaseSleep.letItSleep()) return;
         List<UUID> due = payments.db().queryForList("""
                 select id from orders where status='PENDING_PAYMENT'
                     and coalesce(reservation_review_at, reservation_expires_at + interval '15 minutes') < now()

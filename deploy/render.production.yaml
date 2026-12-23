@@ -10,7 +10,7 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     autoDeployTrigger: "off" # deploy production manually after staging is verified
-    healthCheckPath: /api/v1/categories
+    healthCheckPath: /api/v1/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod

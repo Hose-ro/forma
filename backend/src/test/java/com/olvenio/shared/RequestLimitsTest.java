@@ -175,6 +175,7 @@ class RequestLimitsTest {
             "GET,  /api/v1/products,           secret, 200",
             "POST, /api/v1/webhooks/stripe,    ,       200",
             "GET,  /api/v1/categories,         ,       200",
+            "GET,  /api/v1/health,             ,       200",
             "POST, /api/v1/categories,         ,       403"})
     void withASecretOnlyWebhooksAndTheHealthCheckMaySkipTheStorefront(String method, String path, String presented,
                                                                         int status) throws Exception {

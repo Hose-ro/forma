@@ -39,6 +39,7 @@ class MarketingDelivery {
     @Scheduled(fixedDelay = 3000, initialDelay = 5000, scheduler = "marketingScheduler")
     public void poll() {
         if (!settings.serverEnabled) return;
+        if (com.olvenio.shared.config.DatabaseSleep.letItSleep()) return;
         try {
             preparePurchases();
             for (int i = 0; i < 12 && !Thread.currentThread().isInterrupted(); i++) {
@@ -152,7 +153,7 @@ class MarketingDelivery {
                 claim.name, claim.id, claim.attempts);
     }
 
-    @Scheduled(fixedDelay = 3600000, initialDelay = 60000, scheduler = "marketingScheduler")
+    @Scheduled(cron = "0 1 * * * *", scheduler = "marketingScheduler") // inside DatabaseSleep's hourly window
     public void prune() {
         try {
             db.update("""
