@@ -55,6 +55,7 @@ public class OrderMailer {
 
     @Scheduled(fixedDelayString = "${app.mail.poll-delay:60000}", initialDelayString = "${app.mail.initial-delay:30000}")
     public void deliver() {
+        if (com.olvenio.shared.config.DatabaseSleep.letItSleep()) return;
         enqueue();
         // A claim is a lease, not a "sent" mark: if this process dies mid-send the lease expires and the
         // email is claimed again. "Sent" is only written after the SMTP server accepted the message.

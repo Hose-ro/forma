@@ -124,6 +124,7 @@ public class AccountRecoveryService {
 
     @Scheduled(fixedDelayString = "${app.mail.poll-delay:60000}", initialDelayString = "${app.mail.initial-delay:30000}")
     public void deliverEmails() {
+        if (com.olvenio.shared.config.DatabaseSleep.letItSleep()) return;
         db.update("delete from pending_registrations p using account_emails m where p.id=m.id and m.expires_at<=now()");
         db.update("delete from account_emails where expires_at<now()-interval '7 days'");
         db.update("delete from account_tokens where expires_at<now()-interval '7 days'");

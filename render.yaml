@@ -8,7 +8,7 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     autoDeployTrigger: commit
-    healthCheckPath: /api/v1/categories
+    healthCheckPath: /api/v1/health
     buildFilter:
       paths:
         - backend/**

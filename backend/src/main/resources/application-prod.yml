@@ -3,6 +3,10 @@ spring:
     url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
+    hikari:
+      # No idle connections held open: Neon only scales to zero once every connection is closed.
+      minimum-idle: 0
+      idle-timeout: 60000
   flyway:
     # DDL credentials belong exclusively to Flyway, never to the runtime connection pool.
     url: ${DATABASE_URL}
@@ -15,6 +19,8 @@ server:
         secure: true
 app:
   cookie-secure: true
+  jobs:
+    let-database-sleep: true
   frontend-origin: ${APP_FRONTEND_ORIGIN}
   payments:
     environment: ${MERCADOPAGO_ENVIRONMENT:production}

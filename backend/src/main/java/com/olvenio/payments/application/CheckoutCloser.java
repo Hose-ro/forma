@@ -41,6 +41,7 @@ public class CheckoutCloser {
     /** Finishes closes that failed at the provider, and closes checkouts of orders that were paid elsewhere. */
     @Scheduled(fixedDelayString = "${app.payments.close-sweep-delay:120000}", initialDelay = 60000)
     public void sweep() {
+        if (com.olvenio.shared.config.DatabaseSleep.letItSleep()) return;
         List<PaymentGateway> enabled = gateways.enabled();
         if (enabled.isEmpty()) return;
         String providers = enabled.stream().map(g -> "'" + g.provider().name() + "'").collect(Collectors.joining(","));
